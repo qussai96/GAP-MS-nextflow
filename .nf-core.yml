@@ -1,0 +1,45 @@
+repository_type: pipeline
+
+nf_core_version: 4.2.2
+
+lint:
+  files_unchanged:
+    - assets/sendmail_template.txt
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-gapms_logo_light.png
+    - docs/images/nf-core-gapms_logo_light.png
+    - docs/images/nf-core-gapms_logo_dark.png
+    - .github/ISSUE_TEMPLATE/bug_report.yml
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - assets/email_template.txt
+    - docs/README.md
+  nextflow_config:
+    - manifest.name
+    - manifest.homePage
+  multiqc_config: false
+  files_exist:
+    - conf/igenomes.config
+    - conf/igenomes_ignored.config
+    - assets/multiqc_config.yml
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-gapms_logo_light.png
+    - docs/images/nf-core-gapms_logo_light.png
+    - docs/images/nf-core-gapms_logo_dark.png
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/workflows/awstest.yml
+    - .github/workflows/awsfulltest.yml
+
+template:
+  org: qussai96
+  name: gapms
+  description: Peptide mapping and evidence-based assessment of genome annotations
+    with GAP-MS
+  author: GAP-MS contributors
+  version: 1.1.0dev
+  force: true
+  outdir: /home/students/q.abbas/Git/gapms_nfcore_migration/template-baseline
+  skip_features:
+    - fastqc
+    - multiqc
+    - igenomes
+  is_nfcore: false
