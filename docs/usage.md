@@ -25,8 +25,7 @@ network access; preinstall/cache it for offline execution.
 | `--rna_seq_bam`                      | Optional single coordinate-sorted `.bam` using the assembly's contig names         |
 | `--bam_index`                        | Optional `.bai`/`.csi`; standard adjacent indexes are discovered automatically     |
 | `--outdir`                           | Publication root, default `results`                                                |
-| `--threads`, `--max_cpus`            | Requested task CPUs and cap; defaults 8/8                                          |
-| `--max_memory`, `--max_time`         | Task limits, defaults `24 GB` / `24h`                                              |
+| `--threads`                          | Requested core analysis CPUs, default 8; bounded by site resource limits           |
 | `--non_tryptic`                      | Use all exact placements for analysis, default false                               |
 | `--peptide_column`                   | Explicit sequence column for supplied peptide tables                               |
 | `--min_length`                       | Minimum peptide length, default 6                                                  |
@@ -88,14 +87,15 @@ preserved. Hashing large BAM/raw datasets adds startup I/O.
 
 ## Profiles and containers
 
-| Profile                     | Behavior                                                        |
-| --------------------------- | --------------------------------------------------------------- |
-| default / `native`          | Local executor, installed tools on PATH                         |
-| `apptainer` / `singularity` | Containers with automatic input mounts                          |
-| `docker`                    | Docker; provide a genuine Docker GAP-MS image                   |
-| `slurm`                     | Scheduler; supply your site's queue/account/resources with `-c` |
-| `gpu`                       | Container GPU passthrough for optional prediction tools         |
-| `test`                      | Synthetic inputs, one CPU and 2 GB RAM                          |
+| Profile                     | Behavior                                                           |
+| --------------------------- | ------------------------------------------------------------------ |
+| default / `native`          | Local executor, installed tools on PATH                            |
+| `apptainer` / `singularity` | Containers with automatic input mounts                             |
+| `conda` / `mamba`           | Core supplied-peptide workflow and BAM reconstruction dependencies |
+| `docker`                    | Docker; provide a genuine Docker GAP-MS image                      |
+| `slurm`                     | Scheduler; supply your site's queue/account/resources with `-c`    |
+| `gpu`                       | Container GPU passthrough for optional prediction tools            |
+| `test`                      | Synthetic inputs, one CPU and 2 GB RAM                             |
 
 Combine profiles, for example `-profile apptainer,slurm,gpu`. GAP-MS uses CPUs;
 scheduler GPU allocations must be supplied in your site's configuration. Native
@@ -251,13 +251,14 @@ with `--rna_seq_bam` instead.
 - `--prediction_gff_file` / `--ref_gtf` are annotations passed with current GAP-MS
   `-g` options; multiple supplied annotations enable consensus.
 - Removed obsolete GAP-MS flags `-f/-rg/-rf/-m/-s` and pipeline parameters
-  `mapping/scores/iterative/ref_fasta/output/gtf`. Unknown flags fail instead of
+  `mapping/scores/iterative/ref_fasta/output`. Unknown flags fail instead of
   being silently ignored. Protein FASTA remains a FragPipe search input only.
 - Outputs go under `--outdir`; no files are published to the source repository.
-- The empty MultiQC/nf-core/email/template scaffolding was removed. GAP-MS supplies
-  the scientific HTML report; Nextflow supplies execution reports and provenance.
-- `-profile conda`/architecture-specific placeholder profiles were removed. Activate
-  a complete native Conda environment instead, or choose a supported container profile.
+- Unused MultiQC example code and old architecture-specific placeholder profiles
+  were removed. The current nf-core template supplies validation and execution
+  infrastructure; GAP-MS supplies the scientific HTML report.
+- Conda/Mamba profiles now declare core dependencies explicitly. Optional upstream
+  tools require a native installation or a supported container profile.
 
 ## Full biological validation
 
