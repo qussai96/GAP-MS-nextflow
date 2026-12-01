@@ -1,33 +1,38 @@
 nextflow_pipeline {
-
-    name "Test pipeline"
+    name "GAP-MS peptide mapping and annotation assessment"
     script "../main.nf"
     tag "pipeline"
 
-    test("-profile test") {
-
+    test("Synthetic reference: real mapping and provenance") {
         when {
             params {
                 outdir = "$outputDir"
             }
         }
-
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
-            assertAll(
-                { assert snapshot(
-                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
-                    removeNextflowVersion("$outputDir/pipeline_info/gap-flow_software_mqc_versions.yml"),
-                    // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content
-                ).match() }
-            )
+            assert new File("$outputDir/gapms/results/report.html").isFile()
+            def summary = new groovy.json.JsonSlurper().parse(new File("$outputDir/gapms/results/diagnostics/reports/summary.json"))
+            assert summary.mapping.mapped_peptides == 3
+            assert summary.mapping.analysis_mapped_peptides == 2
+            assert summary.mapping.analysis_evidence == "tryptic"
+            assert new File("$outputDir/pipeline_info/gapms_software_versions.yml").isFile()
+            def versions = new groovy.json.JsonSlurper().parse(new File("$outputDir/gapms/versions.yml"))
+            assert snapshot([gapms: versions.GAPMS.gapms, peplocus: versions.GAPMS.peplocus]).match()
+        }
+    }
+
+    test("All exact placements: real non-tryptic analysis") {
+        when {
+            params {
+                outdir = "$outputDir"
+                non_tryptic = true
+            }
+        }
+        then {
+            assert workflow.success
+            def summary = new groovy.json.JsonSlurper().parse(new File("$outputDir/gapms/results/diagnostics/reports/summary.json"))
+            assert summary.mapping.analysis_mapped_peptides == 3
         }
     }
 }

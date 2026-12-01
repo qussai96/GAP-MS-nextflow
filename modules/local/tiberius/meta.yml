@@ -1,0 +1,31 @@
+name: tiberius
+description: Tiberius step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - Tiberius:
+      description: Tiberius upstream tool.
+      homepage: https://github.com/Gaius-Augustus/Tiberius
+      licence:
+        - MIT
+      documentation: https://github.com/Gaius-Augustus/Tiberius
+input:
+  - assembly:
+      type: file
+      description: Assembly.
+  - model_files:
+      type: file
+      description: Model files.
+output:
+  - annotation:
+      type: file
+      description: Annotation produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

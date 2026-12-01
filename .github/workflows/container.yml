@@ -1,0 +1,24 @@
+name: Publish GAP-MS container
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build versioned image
+        run: docker build -f containers/Dockerfile -t ghcr.io/qussai96/gapms-nextflow:1.4.1-3f4e8f0 .
+      - uses: nf-core/setup-nextflow@v3
+        with:
+          version: "26.10.7"
+      - name: Test real container workflow
+        run: nextflow run main.nf -profile test,docker --gapms_container ghcr.io/qussai96/gapms-nextflow:1.4.1-3f4e8f0 --outdir container-test
+      - name: Publish tested image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push ghcr.io/qussai96/gapms-nextflow:1.4.1-3f4e8f0

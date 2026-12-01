@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/qussai96/gap-flow/master/nextflow_schema.json",
-    "title": "qussai96/gap-flow pipeline parameters",
-    "description": "A Nextflow pipeline for proteogenomics analysis, integrating peptide identification with FragPipe or Casanovo, gene prediction using Tiberius or Helixer, and optional VARUS-assisted genome annotation refinement, with downstream GAP-MS analysis.",
+    "$id": "https://raw.githubusercontent.com/qussai96/gapms/master/nextflow_schema.json",
+    "title": "qussai96/gapms pipeline parameters",
+    "description": "Peptide mapping and evidence-based assessment of genome annotations with GAP-MS",
     "type": "object",
     "$defs": {
         "input_output_options": {
@@ -18,9 +18,9 @@
                     "exists": true,
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
-                    "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "pattern": ".*\\.csv$",
+                    "description": "CSV samplesheet listing peptide files to pool for one assembly.",
+                    "help_text": "Columns: sample,peptides. Use --fasta for the common assembly and optionally --gtf for annotations.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -36,10 +36,20 @@
                     "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
                     "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
                 },
-                "multiqc_title": {
+                "fasta": {
                     "type": "string",
-                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
-                    "fa_icon": "fas fa-file-signature"
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Genome assembly FASTA for all peptide files in this run.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "gtf": {
+                    "type": ["string", "array", "null"],
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Optional GTF/GFF annotation file, glob or JSON list.",
+                    "fa_icon": "fas fa-file-alt"
                 }
             }
         },
@@ -127,37 +137,11 @@
                     "fa_icon": "fas fa-remove-format",
                     "hidden": true
                 },
-                "max_multiqc_email_size": {
-                    "type": "string",
-                    "description": "File size limit when attaching MultiQC reports to summary emails.",
-                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
-                    "default": "25.MB",
-                    "fa_icon": "fas fa-file-upload",
-                    "hidden": true
-                },
                 "monochrome_logs": {
                     "type": "boolean",
                     "description": "Do not use coloured log outputs.",
                     "fa_icon": "fas fa-palette",
                     "hidden": true
-                },
-                "multiqc_config": {
-                    "type": "string",
-                    "format": "file-path",
-                    "description": "Custom config file to supply to MultiQC.",
-                    "fa_icon": "fas fa-cog",
-                    "hidden": true
-                },
-                "multiqc_logo": {
-                    "type": "string",
-                    "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file",
-                    "fa_icon": "fas fa-image",
-                    "hidden": true
-                },
-                "multiqc_methods_description": {
-                    "type": "string",
-                    "description": "Custom MultiQC yaml file containing HTML including a methods description.",
-                    "fa_icon": "fas fa-cog"
                 },
                 "validate_params": {
                     "type": "boolean",
@@ -175,7 +159,7 @@
                 },
                 "trace_report_suffix": {
                     "type": "string",
-                    "fa_icon": "far calendar",
+                    "fa_icon": "far fa-calendar",
                     "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
                     "hidden": true
                 },
@@ -190,6 +174,254 @@
                 "show_hidden": {
                     "type": "boolean",
                     "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
+                },
+                "modules_testdata_base_path": {
+                    "type": "string",
+                    "description": "Base URL for shared nf-core module test data.",
+                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/",
+                    "hidden": true
+                }
+            }
+        },
+        "gapms_options": {
+            "title": "GAP-MS analysis options",
+            "type": "object",
+            "description": "Mapping, annotation assessment and optional upstream preparation.",
+            "fa_icon": "fas fa-dna",
+            "properties": {
+                "genome_fasta": {
+                    "type": ["string", "array", "null"],
+                    "description": "genome fasta.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
+                },
+                "peptides": {
+                    "type": ["string", "array", "null"],
+                    "description": "peptides.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog"
+                },
+                "annotations": {
+                    "description": "Annotation paths/globs, as a JSON list for multiple files.",
+                    "fa_icon": "fas fa-cog",
+                    "type": ["string", "array", "null"],
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "prediction_gff_file": {
+                    "type": ["string", "array", "null"],
+                    "description": "prediction gff file.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
+                },
+                "ref_gtf": {
+                    "type": ["string", "array", "null"],
+                    "description": "ref gtf.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
+                },
+                "rna_seq_bam": {
+                    "description": "rna seq bam.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "bam_index": {
+                    "description": "bam index.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "genome_option": {
+                    "description": "genome option.",
+                    "type": ["string", "null"],
+                    "enum": ["none", "helixer", "tiberius", "Helixer", "Tiberius"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "peptide_identification": {
+                    "description": "peptide identification.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "raw_ms_files": {
+                    "type": ["string", "array", "null"],
+                    "description": "raw ms files.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog"
+                },
+                "mzTab_casanovo": {
+                    "type": ["string", "array", "null"],
+                    "description": "mzTab casanovo.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "fa_icon": "fas fa-cog"
+                },
+                "peptide_score": {
+                    "description": "peptide score.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-cog"
+                },
+                "peptide_column": {
+                    "description": "peptide column.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "non_tryptic": {
+                    "description": "non tryptic.",
+                    "type": "boolean",
+                    "fa_icon": "fas fa-cog"
+                },
+                "min_length": {
+                    "description": "min length.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "fa_icon": "fas fa-cog"
+                },
+                "genetic_code": {
+                    "description": "genetic code.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "fa_icon": "fas fa-cog"
+                },
+                "max_peptide_qvalue": {
+                    "description": "max peptide qvalue.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-cog"
+                },
+                "rescue_one_edit": {
+                    "description": "rescue one edit.",
+                    "type": "boolean",
+                    "fa_icon": "fas fa-cog"
+                },
+                "keep_work": {
+                    "description": "keep work.",
+                    "type": "boolean",
+                    "fa_icon": "fas fa-cog"
+                },
+                "rna_library": {
+                    "description": "rna library.",
+                    "type": ["string", "null"],
+                    "enum": ["unstranded", "firststrand", "secondstrand"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "threads": {
+                    "description": "threads.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "fa_icon": "fas fa-cog"
+                },
+                "gapms_container": {
+                    "description": "gapms container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "tiberius_executable": {
+                    "description": "tiberius executable.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "lineage_helixer": {
+                    "description": "lineage helixer.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "species": {
+                    "description": "species.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "model_cfg_tiberius": {
+                    "description": "model cfg tiberius.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "config_tools_folder": {
+                    "description": "config tools folder.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "fragpipe_workflow": {
+                    "description": "fragpipe workflow.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "fasta_file": {
+                    "description": "fasta file.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "decoy_tag": {
+                    "description": "decoy tag.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "add_contaminants": {
+                    "description": "add contaminants.",
+                    "type": "boolean",
+                    "fa_icon": "fas fa-cog"
+                },
+                "mode_type": {
+                    "description": "mode type.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "taxID": {
+                    "description": "taxID.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "varus_container": {
+                    "description": "varus container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "tiberius_container": {
+                    "description": "tiberius container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "helixer_container": {
+                    "description": "helixer container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "casanovo_container": {
+                    "description": "casanovo container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "fragpipe_container": {
+                    "description": "fragpipe container.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "fragpipe_executable": {
+                    "description": "fragpipe executable.",
+                    "type": ["string", "null"],
+                    "fa_icon": "fas fa-cog"
+                },
+                "varus_max_batches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Maximum pyVARUS sampling batches.",
+                    "fa_icon": "fas fa-cog"
                 }
             }
         }
@@ -203,6 +435,9 @@
         },
         {
             "$ref": "#/$defs/generic_options"
+        },
+        {
+            "$ref": "#/$defs/gapms_options"
         }
     ]
 }

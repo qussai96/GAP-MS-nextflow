@@ -1,0 +1,15 @@
+{
+    "Synthetic reference: real mapping and provenance": {
+        "content": [
+            {
+                "gapms": "1.4.1",
+                "peplocus": "0.7.0"
+            }
+        ],
+        "timestamp": "2026-12-01T15:12:20.796621261",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.7"
+        }
+    }
+}

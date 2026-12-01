@@ -1,0 +1,33 @@
+name: annotation/proteins
+description: Gff gtf to faa step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - gapms:
+      description: Peptide mapping and annotation assessment.
+      homepage: https://github.com/qussai96/GAP-MS
+      licence:
+        - MIT
+input:
+  - runtime_fingerprint:
+      type: string
+      description: Runtime fingerprint.
+  - annotations:
+      type: file
+      description: Annotations.
+  - assembly:
+      type: file
+      description: Assembly.
+output:
+  - proteins:
+      type: file
+      description: Proteins produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

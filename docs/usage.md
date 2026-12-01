@@ -1,211 +1,281 @@
-# qussai96/gap-flow: Usage
+# Usage
 
-> _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
+## Standard input interface
 
-## Introduction
+Use `--input samplesheet.csv --fasta genome.fa` for peptide evidence pooled against
+one assembly. The CSV has `sample,peptides` columns and one unique sample/run ID per
+file. Use absolute peptide paths, especially for remote or container execution.
+`--gtf genes.gtf` supplies annotations. Each samplesheet sample ID, source file and row is retained in
+identification metadata; this pooling does not estimate a new combined FDR.
+The original `--peptides`, `--genome_fasta`, annotation list and alias options remain
+supported, but cannot conflict with the standard inputs. The pinned nf-schema
+plugin validates parameters and samplesheets before analysis. Its first use needs
+network access; preinstall/cache it for offline execution.
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+## Inputs and resource controls
 
-## Samplesheet input
+| Parameter                            | Meaning / default                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `--fasta` / `--genome_fasta`         | Exactly one assembly FASTA, optionally gzipped                                     |
+| `--input`                            | CSV samplesheet with `sample,peptides` columns                                     |
+| `--gtf`                              | Optional GTF/GFF annotation file, glob or JSON list                                |
+| `--peptides`                         | One file, glob or JSON list of peptide TSV/CSV/plain-list/FASTA files              |
+| `--annotations`                      | Optional file/glob/JSON list of annotations; multiple inputs enable consensus      |
+| `--prediction_gff_file`, `--ref_gtf` | Annotation aliases, combined with `--annotations`; repeated files are rejected     |
+| `--rna_seq_bam`                      | Optional single coordinate-sorted `.bam` using the assembly's contig names         |
+| `--bam_index`                        | Optional `.bai`/`.csi`; standard adjacent indexes are discovered automatically     |
+| `--outdir`                           | Publication root, default `results`                                                |
+| `--threads`, `--max_cpus`            | Requested task CPUs and cap; defaults 8/8                                          |
+| `--max_memory`, `--max_time`         | Task limits, defaults `24 GB` / `24h`                                              |
+| `--non_tryptic`                      | Use all exact placements for analysis, default false                               |
+| `--peptide_column`                   | Explicit sequence column for supplied peptide tables                               |
+| `--min_length`                       | Minimum peptide length, default 6                                                  |
+| `--max_peptide_qvalue`               | Identification-quality threshold, default 0.01                                     |
+| `--genetic_code`                     | NCBI translation table, default 1; GAP-MS restricts RNA/consensus modes to table 1 |
+| `--rna_library`                      | `unstranded`, `firststrand` or `secondstrand`                                      |
+| `--rescue_one_edit`                  | Separate exploratory one-edit rescue, default false                                |
+| `--keep_work`                        | Keep GAP-MS internal search intermediates, default false                           |
+| `--gapms_container`                  | SIF/ORAS address for Apptainer/Singularity or genuine Docker tag for Docker        |
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+Use JSON booleans and arrays in `-params-file`. Nextflow options use one dash
+(`-resume`, `-work-dir`, `-profile`); pipeline parameters use two. Unknown pipeline
+parameters are errors. Input/output paths may contain spaces and apostrophes.
+Dollar signs, backticks and tab/newline control characters in staged input paths
+are rejected before analysis because Nextflow-generated staging shells do not
+safely handle them. This is a declared filename constraint, not silent renaming.
+
+Resource controls belong in a Nextflow config, for example `resources.config`:
+
+```groovy
+process.resourceLimits = [cpus: 2, memory: '4 GB', time: '12h']
+```
+
+Run with `-c resources.config`. More specific `withName`/`withLabel` selectors can
+set individual task requests. The obsolete `--max_cpus`, `--max_memory` and
+`--max_time` parameters were removed to follow the current nf-core template.
+
+BAMs and their indexes are staged together. A task-local hard link is made when
+possible, with a copy fallback across filesystems, so symlink resolution cannot
+separate the BAM from its staged index. An explicitly named index is linked
+to the BAM's expected sidecar name in task scratch. Unindexed multi-annotation BAMs can then be indexed by GAP-MS without modifying
+the original. Budget disk space for a cross-filesystem copy. Native BAM mode needs StringTie and TransDecoder;
+the provided core image recipes include them. BAM preparation/alignment and its
+scientific suitability remain the user's responsibility.
+
+## Multiple inputs and resume
+
+Use a JSON params file for lists of annotations or peptide files:
+
+```json
+{
+  "genome_fasta": "/data/genome.fa",
+  "peptides": ["/data/run1.tsv", "/data/run2.tsv"],
+  "annotations": ["/data/helixer.gff3", "/data/braker.gtf"],
+  "outdir": "results-consensus",
+  "threads": 8
+}
+```
 
 ```bash
---input '[path to samplesheet file]'
+nextflow run main.nf -params-file analysis.json
+nextflow run main.nf -params-file analysis.json -resume
 ```
 
-### Multiple runs of the same sample
+Existing results require `-resume` and unchanged parameters, input content and core
+software. Otherwise, choose a new output directory. Full SHA-256 input checksums
+and content-based task caching detect changes even when sizes and timestamps are
+preserved. Hashing large BAM/raw datasets adds startup I/O.
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+## Profiles and containers
 
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
-```
+| Profile                     | Behavior                                                        |
+| --------------------------- | --------------------------------------------------------------- |
+| default / `native`          | Local executor, installed tools on PATH                         |
+| `apptainer` / `singularity` | Containers with automatic input mounts                          |
+| `docker`                    | Docker; provide a genuine Docker GAP-MS image                   |
+| `slurm`                     | Scheduler; supply your site's queue/account/resources with `-c` |
+| `gpu`                       | Container GPU passthrough for optional prediction tools         |
+| `test`                      | Synthetic inputs, one CPU and 2 GB RAM                          |
 
-### Full samplesheet
+Combine profiles, for example `-profile apptainer,slurm,gpu`. GAP-MS uses CPUs;
+scheduler GPU allocations must be supplied in your site's configuration. Native
+execution uses installed tools; schema validation uses the pinned nf-schema plugin.
+Institutional configurations load through the template and can be cached or disabled
+with `--custom_config_base null` for offline use.
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
+The old public `qussaiab96/gapms:latest` tag is an ORAS/SIF artifact and predates
+the gzip-reporting fix. It is not a suitable Docker image. The new core image is
+`ghcr.io/qussai96/gapms-nextflow:1.4.1-3f4e8f0`. Before its first public use, the
+maintainer must run the repository's **Publish GAP-MS container** workflow and
+make the resulting package public. The workflow builds, tests and then publishes
+that exact tag; it is not assumed to be available before publication.
 
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
-
-## Running the pipeline
-
-The typical command for running the pipeline is as follows:
+You can build either image locally from source:
 
 ```bash
-nextflow run qussai96/gap-flow --input ./samplesheet.csv --outdir ./results  -profile docker
+# Docker
+docker build -f containers/Dockerfile -t gapms-nextflow:1.4.1-3f4e8f0 .
+nextflow run main.nf -profile test,docker \
+   --gapms_container gapms-nextflow:1.4.1-3f4e8f0 --outdir smoke-docker
+
+# Apptainer, with a working fakeroot installation
+apptainer build --fakeroot gapms-fixed.sif containers/gapms.def
+nextflow run main.nf -profile test,apptainer \
+   --gapms_container "$PWD/gapms-fixed.sif" --outdir smoke-apptainer
 ```
 
-This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
+Both recipes pin GAP-MS commit `3f4e8f0` and include the RNA tools. Preserve the SIF
+or image digest for reproducibility. Other tool images have specific version tags
+or immutable digests. Native and core container runtimes are functionally checked
+for GAP-MS/PepLocus compatibility; installed packages are not replaced by the
+pipeline. A compatible newer stable release can be installed in the active native
+environment or built into an updated image.
 
-Note that the pipeline will create the following files in your working directory:
+## Results and interpretation
+
+Start with `OUTDIR/gapms/results/report.html`. Its directory contains mapping
+tracks, scores, supported models, review candidates and diagnostics.
+`OUTDIR/gapms/versions.yml` records actual GAP-MS/PepLocus/Python versions and source
+fingerprints. `OUTDIR/pipeline_info/` contains parameter/runtime provenance,
+Nextflow trace, timeline and execution report.
+
+All exact mappings are retained. Default analysis uses trypsin-compatible
+placements; `--non_tryptic true` selects all exact placements as evidence.
+Peptide compatibility does not validate every gene-model boundary. GAP-MS's
+classifier/structural-warning and diagnostic q-value-label limitations remain;
+treat supported models and annotation proposals as evidence for review. See
+[validation](validation.md) for verified behavior and remaining limitations.
+
+## Peptide metadata
+
+Recognized sequence headers include `sequence`, `Peptide Sequence`, FragPipe and
+Casanovo-compatible names. Tables can have different column order. Duplicate
+identifications and original modification strings are retained. The preparer
+normalizes only the sequence selected for mapping, and carries through quality
+columns plus source file/row information. Conflicting sequence columns, malformed
+tables, nonfinite q-values and q-values outside [0,1] fail explicitly.
+
+Known decoy protein accessions beginning with `--decoy_tag` (default `rev_`) and
+rows flagged by common `decoy`/`is_decoy` fields are excluded. The preparer cannot
+infer contamination or identification confidence from sequence-only lists.
+An identification passing in one source remains passing under GAP-MS's existing
+minimum-q-value policy; merging separately filtered files does not estimate a new
+pooled FDR. Missing q-values remain unknown. No spectrum validation is performed.
+
+## Optional gene prediction
+
+Supplied annotations are used directly; predictors are never run by default.
 
 ```bash
-work                # Directory containing the nextflow working files
-<OUTDIR>            # Finished results in specified location (defined with --outdir)
-.nextflow_log       # Log file from Nextflow
-# Other nextflow hidden files, eg. history of pipeline runs and old logs.
+nextflow run main.nf --genome_fasta genome.fa --peptides peptides.tsv \
+  --genome_option helixer --lineage_helixer land_plant --species Daucus_carota \
+  --outdir helixer-results
+
+nextflow run main.nf --genome_fasta genome.fa --peptides peptides.tsv \
+  --genome_option tiberius --model_cfg_tiberius angiosperms \
+  --outdir tiberius-results
 ```
 
-If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
+Choose a lineage/model appropriate for the organism. Native tools must be on
+PATH (`Helixer.py`, `tiberius.py`, configurable with `--tiberius_executable`).
+The model configuration may be a built-in model name or an existing YAML file;
+custom configuration files are staged into the task for native/container execution.
+Any additional files referenced inside that YAML must also be accessible to Tiberius. Models may be downloaded by
+the upstream tool into task-local writable caches. GPU execution is optional and
+requires suitable hardware, drivers and scheduler requests. The current wrappers
+are contract-tested; real inference is hardware/model dependent.
 
-Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <file>`.
-
-> [!WARNING]
-> Do not use `-c <file>` to specify parameters as this will result in errors. Custom config files specified with `-c` must only be used for [tuning process resource specifications](https://nf-co.re/docs/running/run-pipelines#configuring-pipelines), other infrastructural tweaks (such as output directories), or module arguments (args).
-
-The above pipeline run specified with a params file in yaml format:
+## Casanovo
 
 ```bash
-nextflow run qussai96/gap-flow -profile docker -params-file params.yaml
+nextflow run main.nf --genome_fasta genome.fa --annotations genes.gtf \
+  --peptide_identification casanovo --raw_ms_files '/data/*.{raw,mzML,mgf}' \
+  --peptide_score 0.8 --outdir casanovo-results
 ```
 
-with:
+Thermo RAW files are converted to mzML with ThermoRawFileParser; mzML/MGF go directly
+to Casanovo. Each spectrum file is an independent task; mzTab PSMs are merged by
+column name after filtering `search_engine_score[1]`. The default threshold 0.8
+is a model score threshold, not FDR. `--mzTab_casanovo '/data/*.mztab'` skips actual
+inference and uses existing mzTab files. RAW conversion/inference need their tools
+or containers; no GPU is enabled implicitly.
 
-```yaml title="params.yaml"
-input: './samplesheet.csv'
-outdir: './results/'
-<...>
-```
-
-You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
-
-### Updating the pipeline
-
-When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
+## FragPipe
 
 ```bash
-nextflow pull qussai96/gap-flow
+nextflow run main.nf --genome_fasta genome.fa --annotations genes.gtf \
+  --peptide_identification fragpipe --raw_ms_files '/data/*.mzML' \
+  --config_tools_folder /data/licensed-tools \
+  --fragpipe_workflow /data/search.workflow --outdir fragpipe-results
 ```
 
-### Reproducibility
+Supply already obtained, licensed FragPipe components (MSFragger/IonQuant/diaTracer
+as required by the selected workflow). There is no interactive email/license
+acceptance or download during workflow execution. The directory is copied into
+task scratch, avoiding host-only mounts and changes to the repository.
 
-It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
+Use `--fasta_file proteins.faa` for a supplied search database; otherwise the GAP-MS annotation parser
+extracts proteins with source-aware IDs and the same phase/stop conventions used
+for downstream assessment. Content-aware gzip support is retained here too.
+Philosopher adds decoys and optional contaminants; `--add_contaminants false`
+disables adding contaminants. Each staged spectrum gets a manifest row in one
+experiment with a distinct numeric replicate. Supply a scientifically appropriate
+FragPipe workflow; complex biological experimental designs require separate runs
+or a future explicit manifest interface. The workflow's database path and decoy tag are replaced
+in a task-local copy, keeping decoy generation, search and peptide exclusion consistent. Actual resource limits come from Nextflow.
 
-First, go to the [qussai96/gap-flow releases page](https://github.com/qussai96/gap-flow/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+FragPipe 23.1 is the configured container version; override `--fragpipe_container`
+and `--fragpipe_executable` for a different verified installation. The public SIF
+used for core GAP-MS is not a FragPipe image. Real FragPipe execution needs its
+licensed tools and suitable spectra; command-contract tests do not test MS search.
 
-This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
+## pyVARUS
 
-To further assist in reproducibility, you can use share and reuse [parameter files](#running-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
+`--taxID ID` selects a species-level NCBI taxon and runs pyVARUS to obtain a BAM;
+it is mutually exclusive with `--rna_seq_bam`. This requires network access,
+`varus` and its alignment/SRA dependencies or the configured pyVARUS container.
+`--varus_max_batches` (default 1000) bounds the sampling run. The wrapper requests
+`--keep-bam`; GAP-MS subsequently performs its own RNA reconstruction. The
+obsolete TransDecoder/VARUS local SIF files are no longer required.
 
-> [!TIP]
-> If you wish to share such profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
+The NCBI/SRA and actual pyVARUS branch is not part of offline smoke tests. For
+reproducible production work, prepare and archive the sorted BAM and provide it
+with `--rna_seq_bam` instead.
 
-## Core Nextflow arguments
+## Migration from the original pipeline
 
-> [!NOTE]
-> These options are part of Nextflow and use a _single_ hyphen (pipeline parameters use a double-hyphen)
+- Default execution is local, with no scheduler/GPU/container selected.
+- `--peptides` bypasses MS search and no longer requires `--raw_ms_files`.
+- The old `--peptide_identification PATH` spelling remains a file/glob alias.
+- Prediction is explicit (`--genome_option none|helixer|tiberius`), default `none`.
+- `--prediction_gff_file` / `--ref_gtf` are annotations passed with current GAP-MS
+  `-g` options; multiple supplied annotations enable consensus.
+- Removed obsolete GAP-MS flags `-f/-rg/-rf/-m/-s` and pipeline parameters
+  `mapping/scores/iterative/ref_fasta/output/gtf`. Unknown flags fail instead of
+  being silently ignored. Protein FASTA remains a FragPipe search input only.
+- Outputs go under `--outdir`; no files are published to the source repository.
+- The empty MultiQC/nf-core/email/template scaffolding was removed. GAP-MS supplies
+  the scientific HTML report; Nextflow supplies execution reports and provenance.
+- `-profile conda`/architecture-specific placeholder profiles were removed. Activate
+  a complete native Conda environment instead, or choose a supported container profile.
 
-### `-profile`
+## Full biological validation
 
-Use this parameter to choose a configuration profile. Profiles can give configuration presets for different compute environments.
+The `test` profile is an offline synthetic smoke test. The `test_full` profile
+accepts an archived biological dataset via `-params-file`. For the carrot dataset
+used in validation, provide `fasta`, `peptides`, `gtf` and `outdir` paths in that
+file. A public biological full-test fixture and its license/accessions must be
+agreed with nf-core before community submission; no unrelated template dataset is
+used as a substitute. See [submission requirements](nfcore_submission.md).
 
-Several generic profiles are bundled with the pipeline which instruct the pipeline to use software packaged using different methods (Docker, Singularity, Podman, Shifter, Charliecloud, Apptainer, Conda) - see below.
+Conda and Mamba profiles install the core supplied-peptide workflow and BAM
+reconstruction dependencies. Optional prediction, MS identification and pyVARUS
+branches require a container profile or a native installation and are rejected
+early with Conda profiles. Licensed tools, GPU drivers, model weights and external
+databases still require the setup described for each optional branch.
 
-> [!IMPORTANT]
-> We highly recommend the use of Docker or Singularity containers for full pipeline reproducibility, however when this is not possible, Conda is also supported.
-
-The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
-
-Note that multiple profiles can be loaded, for example: `-profile test,docker` - the order of arguments is important!
-They are loaded in sequence, so later profiles can overwrite earlier profiles.
-
-If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.
-
-- `test`
-  - A profile with a complete configuration for automated testing
-  - Includes links to test data so needs no other parameters
-- `docker`
-  - A generic configuration profile to be used with [Docker](https://docker.com/)
-- `singularity`
-  - A generic configuration profile to be used with [Singularity](https://sylabs.io/docs/)
-- `podman`
-  - A generic configuration profile to be used with [Podman](https://podman.io/)
-- `shifter`
-  - A generic configuration profile to be used with [Shifter](https://nersc.gitlab.io/development/shifter/how-to-use/)
-- `charliecloud`
-  - A generic configuration profile to be used with [Charliecloud](https://charliecloud.io/)
-- `apptainer`
-  - A generic configuration profile to be used with [Apptainer](https://apptainer.org/)
-- `wave`
-  - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow `24.03.0-edge` or later).
-- `conda`
-  - A generic configuration profile to be used with [Conda](https://conda.io/docs/). Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity, Podman, Shifter, Charliecloud, or Apptainer.
-
-### `-resume`
-
-Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. For input to be considered the same, not only the names must be identical but the files' contents as well. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
-
-You can also supply a run name to resume a specific run: `-resume [run-name]`. Use the `nextflow log` command to show previous run names.
-
-### `-c`
-
-Specify the path to a specific config file (this is a core Nextflow command). See the [nf-core website documentation](https://nf-co.re/usage/configuration) for more information.
-
-## Custom configuration
-
-### Resource requests
-
-Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. For most of the pipeline steps, if the job exits with any of the error codes specified [here](https://github.com/nf-core/rnaseq/blob/4c27ef5610c87db00c3c5a3eed10b1d161abf575/conf/base.config#L18) it will automatically be resubmitted with higher resources request (2 x original, then 3 x original). If it still fails after the third attempt then the pipeline execution is stopped.
-
-To change the resource requests, please see the [max resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#set-max-resources) and [customise process resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#customize-process-resources) section of the nf-core website.
-
-### Custom Containers
-
-In some cases, you may wish to change the container or conda environment used by a pipeline steps for a particular tool. By default, nf-core pipelines use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects. However, in some cases the pipeline specified version maybe out of date.
-
-To use a different container from the default container or conda environment specified in a pipeline, please see the [updating tool versions](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#update-tool-versions) section of the nf-core website.
-
-### Custom Tool Arguments
-
-A pipeline might not always support every possible argument or option of a particular tool used in pipeline. Fortunately, nf-core pipelines provide some freedom to users to insert additional parameters that the pipeline does not include by default.
-
-To learn how to provide additional arguments to a particular tool of the pipeline, please see the [customising tool arguments](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#modifying-tool-arguments) section of the nf-core website.
-
-### nf-core/configs
-
-In most cases, you will only need to create a custom config as a one-off but if you and others within your organisation are likely to be running nf-core pipelines regularly and need to use the same settings regularly it may be a good idea to request that your custom config file is uploaded to the `nf-core/configs` git repository. Before you do this please can you test that the config file works with your pipeline of choice using the `-c` parameter. You can then create a pull request to the `nf-core/configs` repository with the addition of your config file, associated documentation file (see examples in [`nf-core/configs/docs`](https://github.com/nf-core/configs/tree/master/docs)), and amending [`nfcore_custom.config`](https://github.com/nf-core/configs/blob/master/nfcore_custom.config) to include your custom profile.
-
-See the main [Nextflow documentation](https://www.nextflow.io/docs/latest/config.html) for more information about creating your own configuration files.
-
-If you have any questions or issues please send us a message on [Slack](https://nf-co.re/join/slack) on the [`#configs` channel](https://nfcore.slack.com/channels/configs).
-
-## Running in the background
-
-Nextflow handles job submissions and supervises the running jobs. The Nextflow process must run until the pipeline is finished.
-
-The Nextflow `-bg` flag launches Nextflow in the background, detached from your terminal so that the workflow does not stop if you log out of your session. The logs are saved to a file.
-
-Alternatively, you can use `screen` / `tmux` or similar tool to create a detached session which you can log back into at a later time.
-Some HPC setups also allow you to run nextflow within a cluster job submitted your job scheduler (from where it submits more jobs).
-
-## Nextflow memory requirements
-
-In some cases, the Nextflow Java virtual machines can start to request a large amount of memory.
-We recommend adding the following line to your environment to limit this (typically in `~/.bashrc` or `~./bash_profile`):
-
-```bash
-NXF_OPTS='-Xms1g -Xmx4g'
-```
+Before a clean Conda/Mamba run, export `PYTHONNOUSERSITE=1` so pip cannot treat
+packages from `~/.local` as installed environment dependencies. Use a current
+Conda/libmamba or Micromamba solver; older classic solvers can be slow. With
+Micromamba, add `conda.useMicromamba = true` in a site configuration and use
+`-profile conda -c site.config`.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="230" viewBox="0 0 900 230" role="img" aria-labelledby="title desc">
+  <title id="title">GAP-MS workflow</title>
+  <desc id="desc">Peptide inputs or optional MS search feed preparation and GAP-MS. Genome, annotations and optional RNA provide evidence. Outputs are mapping tracks, annotation scores and a review report.</desc>
+  <rect width="900" height="230" fill="white"/>
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M40 60H360L440 115H620" stroke="#087e8b"/>
+    <path d="M40 170H290L370 115H620" stroke="#8c4a9e"/>
+    <path d="M620 115H860" stroke="#258439"/>
+  </g>
+  <g fill="white" stroke="#213547" stroke-width="3">
+    <circle cx="100" cy="60" r="9"/><circle cx="290" cy="60" r="9"/>
+    <circle cx="100" cy="170" r="9"/><circle cx="290" cy="170" r="9"/>
+    <circle cx="480" cy="115" r="11"/><circle cx="650" cy="115" r="9"/>
+    <circle cx="820" cy="115" r="9"/>
+  </g>
+  <g font-family="sans-serif" font-size="16" fill="#213547" text-anchor="middle">
+    <text x="100" y="32">Peptide files</text><text x="290" y="32">MS search (optional)</text>
+    <text x="100" y="205">Genome + annotations</text><text x="290" y="205">RNA (optional)</text>
+    <text x="480" y="90">GAP-MS</text><text x="650" y="90">Mapping + scores</text><text x="820" y="90">Review report</text>
+  </g>
+</svg>

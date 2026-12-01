@@ -1,0 +1,29 @@
+name: fragpipe_workflow
+description: Fragpipe workflow orchestration for the GAP-MS pipeline.
+keywords:
+  - proteogenomics
+  - peptides
+  - annotation
+components:
+  - annotation/proteins
+  - merge
+  - decoy
+  - fragpipe
+input:
+  - runtime:
+      type: string
+      description: Core software fingerprint.
+  - assembly:
+      type: file
+      description: Genome assembly.
+  - annotations:
+      type: file
+      description: Gene annotations.
+output:
+  - peptides:
+      type: file
+      description: FragPipe peptide identifications.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

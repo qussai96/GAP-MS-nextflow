@@ -1,10 +1,10 @@
 Run Name: $runName
 
 <% if (success){
-    out << "## qussai96/gap-flow execution completed successfully! ##"
+    out << "## qussai96/gapms execution completed successfully! ##"
 } else {
     out << """####################################################
-## qussai96/gap-flow execution completed unsuccessfully! ##
+## qussai96/gapms execution completed unsuccessfully! ##
 ####################################################
 The exit status of the task that caused the workflow execution to fail was: $exitStatus.
 The full error message was:
@@ -27,5 +27,5 @@ Pipeline Configuration:
 <% out << summary.collect{ k,v -> " - $k: $v" }.join("\n") %>
 
 --
-qussai96/gap-flow
-https://github.com/qussai96/gap-flow
+qussai96/gapms
+https://github.com/qussai96/gapms

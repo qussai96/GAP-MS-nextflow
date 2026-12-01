@@ -1,0 +1,19 @@
+name: casanovo_workflow
+description: Casanovo workflow orchestration for the GAP-MS pipeline.
+keywords:
+  - proteogenomics
+  - peptides
+  - annotation
+components:
+  - thermorawfileparser
+  - casanovo
+  - mztab/convert
+input: []
+output:
+  - peptides:
+      type: file
+      description: Peptide identifications from mzTab records.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

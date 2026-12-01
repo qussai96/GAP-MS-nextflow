@@ -1,16 +1,13 @@
-# qussai96/gap-flow: Changelog
+# Changelog
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## 1.1.0dev
 
-## v1.0.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
-
-Initial release of qussai96/gap-flow, created with the [nf-core](https://nf-co.re/) template.
-
-### `Added`
-
-### `Fixed`
-
-### `Dependencies`
-
-### `Deprecated`
+- Replace obsolete GAP-MS CLI integration with current mapping, annotation,
+  consensus and BAM inputs, preserving identification metadata.
+- Default to native/local execution; opt-in containers, scheduler and GPU profiles.
+- Replace unrelated template schemas/tests with real pipeline validation and fixtures.
+- Correct optional prediction, mzTab/Casanovo, RAW conversion and FragPipe wiring.
+- Remove interactive licensed-tool downloads and repository-directory publication.
+- Check the actual GAP-MS runtime, gzip reporting compatibility and source fingerprint;
+  use fingerprints in resume cache keys and refuse stale output reuse.
+- Add portable source/container recipes, execution provenance and migration guidance.

@@ -8,10 +8,15 @@ testing*
 *.pyc
 null/
 .lineage/
-Fragpipe_output/
-*output*/
-results/
-config-tools/
-*.mzML
+.nf-test/
+.nf-test.log
+
+# Local runtimes, licensed components and analysis data
+__pycache__/
+*.sif
 *.raw
-*.fasta
+*.RAW
+*.mzML
+config-tools/
+validation-artifacts/
+*.tar

@@ -1,0 +1,21 @@
+name: gene_prediction
+description: Gene prediction orchestration for the GAP-MS pipeline.
+keywords:
+  - proteogenomics
+  - peptides
+  - annotation
+components:
+  - helixer
+  - tiberius
+input:
+  - assembly:
+      type: file
+      description: Genome assembly FASTA.
+output:
+  - annotation:
+      type: file
+      description: Predicted gene annotation.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

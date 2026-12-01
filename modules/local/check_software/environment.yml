@@ -1,0 +1,15 @@
+name: gapms
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.10
+  - pip
+  - biopython=1.85
+  - perl
+  - stringtie
+  - transdecoder=5.5.0
+  - samtools
+  - procps-ng
+  - pip:
+      - https://github.com/qussai96/GAP-MS/archive/3f4e8f0.tar.gz

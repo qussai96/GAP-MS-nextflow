@@ -1,0 +1,27 @@
+name: check_software
+description: Check software step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - gapms:
+      description: Peptide mapping and annotation assessment.
+      homepage: https://github.com/qussai96/GAP-MS
+      licence:
+        - MIT
+input:
+  - requested_runtime:
+      type: string
+      description: Requested runtime.
+output:
+  - runtime:
+      type: file
+      description: Runtime produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

@@ -1,0 +1,19 @@
+name: pipeline_initialisation
+description: Pipeline initialization and completion, including maintained summary
+  and email utilities.
+keywords:
+  - proteogenomics
+  - peptides
+  - annotation
+components:
+  - utils_nextflow_pipeline
+  - utils_nfcore_pipeline
+  - utils_nfschema_plugin
+  - completionemail
+  - completionsummary
+input: []
+output: []
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

@@ -1,0 +1,39 @@
+name: fragpipe
+description: Fragpipe step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - fragpipe:
+      description: fragpipe upstream tool.
+      homepage: https://github.com/Nesvilab/FragPipe
+      licence: []
+      documentation: https://github.com/Nesvilab/FragPipe
+input:
+  - spectra:
+      type: file
+      description: Spectra.
+  - tools:
+      type: file
+      description: Tools.
+  - workflow_file:
+      type: file
+      description: Workflow file.
+  - database:
+      type: file
+      description: Database.
+output:
+  - peptides:
+      type: file
+      description: Peptides produced by this step.
+  - results:
+      type: file
+      description: Results produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

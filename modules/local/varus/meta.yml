@@ -1,0 +1,31 @@
+name: varus
+description: Varus step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - pyVARUS:
+      description: pyVARUS upstream tool.
+      homepage: https://github.com/Gaius-Augustus/pyVARUS
+      licence:
+        - GPL-3.0
+      documentation: https://github.com/Gaius-Augustus/pyVARUS
+input:
+  - assembly:
+      type: file
+      description: Assembly.
+  - taxonomy:
+      type: file
+      description: Taxonomy.
+output:
+  - bam:
+      type: file
+      description: Bam produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

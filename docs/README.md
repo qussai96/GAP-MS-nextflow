@@ -1,8 +1,7 @@
-# qussai96/gap-flow: Documentation
+# Documentation
 
-The qussai96/gap-flow documentation is split into the following pages:
-
-- [Usage](usage.md)
-  - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.
-- [Output](output.md)
-  - An overview of the different results produced by the pipeline and how to interpret them.
+- [Usage and parameters](usage.md)
+- [Output files and interpretation](output.md)
+- [Validation and limitations](validation.md)
+- [nf-core submission checklist](nfcore_submission.md)
+- [Contributing and tests](CONTRIBUTING.md)

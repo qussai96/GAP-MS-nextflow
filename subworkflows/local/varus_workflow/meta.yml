@@ -1,0 +1,21 @@
+name: varus_workflow
+description: Varus workflow orchestration for the GAP-MS pipeline.
+keywords:
+  - proteogenomics
+  - peptides
+  - annotation
+components:
+  - ncbi/taxonomy
+  - varus
+input:
+  - assembly:
+      type: file
+      description: Genome assembly.
+output:
+  - bam:
+      type: file
+      description: Sampled RNA-seq alignment.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

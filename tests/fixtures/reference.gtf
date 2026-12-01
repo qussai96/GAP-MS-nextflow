@@ -1,0 +1,2 @@
+chr1	test	transcript	1	48	7.5	+	.	gene_id "g1"; transcript_id "t1";
+chr1	test	CDS	1	48	.	+	0	gene_id "g1"; transcript_id "t1";

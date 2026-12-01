@@ -1,0 +1,16 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.8
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    /bin/micromamba install -y -n base -c conda-forge -c bioconda --override-channels --strict-channel-priority python=3.10 pip perl stringtie transdecoder=5.5.0 samtools procps-ng
+    /opt/conda/bin/python3 -m pip install --no-cache-dir https://github.com/qussai96/GAP-MS/archive/3f4e8f0.tar.gz
+    /bin/micromamba clean --all --yes
+
+%environment
+    export PATH=/opt/conda/bin:$PATH
+    export LC_ALL=C.UTF-8
+
+%runscript
+    exec /opt/conda/bin/gapms "$@"

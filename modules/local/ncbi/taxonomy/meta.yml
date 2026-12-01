@@ -1,0 +1,27 @@
+name: ncbi/taxonomy
+description: Get taxonomy step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - python:
+      description: Python runtime for pipeline helpers.
+      homepage: https://www.python.org
+      licence:
+        - PSF-2.0
+input:
+  - taxid:
+      type: string
+      description: Taxid.
+output:
+  - taxonomy:
+      type: file
+      description: Taxonomy produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

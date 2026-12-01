@@ -1,0 +1,31 @@
+name: pipeline-tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nextflow: ["26.04.6", "26.10.7"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: ${{ matrix.nextflow }}
+      - run: python -m pip install https://github.com/qussai96/GAP-MS/archive/3f4e8f0.tar.gz
+      - run: python -m unittest discover -s tests -v
+        env:
+          GAPMS_RUN_INTEGRATION: "1"
+          GAPMS_TEST_ARTIFACTS: ${{ runner.temp }}/gapms-validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-${{ matrix.nextflow }}
+          path: ${{ runner.temp }}/gapms-validation

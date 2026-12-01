@@ -1,0 +1,39 @@
+name: gapms
+description: Gapms step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - gapms:
+      description: Peptide mapping and annotation assessment.
+      homepage: https://github.com/qussai96/GAP-MS
+      licence:
+        - MIT
+input:
+  - runtime_fingerprint:
+      type: string
+      description: Runtime fingerprint.
+  - peptides:
+      type: file
+      description: Peptides.
+  - annotations:
+      type: file
+      description: Annotations.
+  - assembly:
+      type: file
+      description: Assembly.
+  - rna:
+      type: file
+      description: Rna.
+output:
+  - results:
+      type: file
+      description: Results produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

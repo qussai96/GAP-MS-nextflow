@@ -1,0 +1,28 @@
+name: decoy
+description: Decoy step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - philosopher:
+      description: philosopher upstream tool.
+      homepage: https://github.com/Nesvilab/philosopher
+      licence:
+        - GPL-3.0
+      documentation: https://github.com/Nesvilab/philosopher
+input:
+  - proteins:
+      type: file
+      description: Proteins.
+output:
+  - database:
+      type: file
+      description: Database produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"

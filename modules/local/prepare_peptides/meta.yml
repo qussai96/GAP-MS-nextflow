@@ -1,0 +1,33 @@
+name: prepare_peptides
+description: Prepare peptides step for GAP-MS proteogenomic annotation assessment.
+keywords:
+  - proteogenomics
+  - peptides
+  - genome annotation
+tools:
+  - python:
+      description: Python runtime for pipeline helpers.
+      homepage: https://www.python.org
+      licence:
+        - PSF-2.0
+input:
+  - sample_ids:
+      type: string
+      description: Sample ids.
+  - runtime_fingerprint:
+      type: string
+      description: Runtime fingerprint.
+  - inputs:
+      type: file
+      description: Inputs.
+output:
+  - peptides:
+      type: file
+      description: Peptides produced by this step.
+  - versions:
+      type: file
+      description: Versions produced by this step.
+authors:
+  - "@qussai96"
+maintainers:
+  - "@qussai96"
