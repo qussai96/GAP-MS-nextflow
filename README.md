@@ -61,8 +61,9 @@ models and diagnostics are beside it; execution records are in `results/pipeline
 - [Validation](docs/validation.md): tests, carrot comparison and limitations.
 - [Contributing and tests](docs/CONTRIBUTING.md) · [Citations](CITATIONS.md).
 
-Native and Apptainer core workflows were tested on Linux. Optional upstream tools
-have command-contract tests; real GPU inference and licensed MS searches still
-need validation. Supported gene models remain evidence for biological review.
+This pipeline was developed by Sonia Błaszczak under the supervision of
+[Qussai Abbas](https://scholar.google.com/citations?user=KLm0AFcAAAAJ&hl=en)
+in the research group of
+[Prof. Dr. rer. nat. Dimitrij Frischmann](https://www.professoren.tum.de/en/frischman-dimitrij/).
 
 Template and utilities: Ewels et al. (2020), [doi:10.1038/s41587-020-0439-x](https://doi.org/10.1038/s41587-020-0439-x).
